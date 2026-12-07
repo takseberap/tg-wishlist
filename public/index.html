@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,6 +18,7 @@
       background: var(--tg-theme-bg-color, #f5f5f5);
       color: var(--tg-theme-text-color, #000);
       padding: 20px;
+      padding-bottom: 100px;
       min-height: 100vh;
     }
 
@@ -38,6 +40,37 @@
     .counter {
       font-size: 14px;
       color: var(--tg-theme-hint-color, #999);
+      margin-bottom: 12px;
+    }
+
+    .viewing-banner {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .viewing-banner.active {
+      display: block;
+    }
+
+    .share-btn {
+      background: var(--tg-theme-secondary-bg-color, #fff);
+      color: var(--tg-theme-text-color, #000);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: transform 0.2s;
+    }
+
+    .share-btn:hover {
+      transform: scale(1.05);
     }
 
     .empty-state {
@@ -57,14 +90,20 @@
     }
 
     @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-10px); }
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
     }
 
     .empty-state h2 {
       font-size: 20px;
       margin-bottom: 10px;
-      color: var(--tg-theme-text-color, #000);
     }
 
     .empty-state p {
@@ -108,6 +147,7 @@
         opacity: 0;
         transform: translateY(20px);
       }
+
       to {
         opacity: 1;
         transform: translateY(0);
@@ -163,7 +203,7 @@
       align-items: center;
       justify-content: center;
       font-size: 18px;
-      transition: transform 0.2s, background 0.2s;
+      transition: transform 0.2s;
     }
 
     .action-btn:hover {
@@ -175,19 +215,12 @@
       color: white;
     }
 
-    .complete-btn:hover {
-      background: #45a049;
-    }
-
     .delete-btn {
       background: #ff4444;
       color: white;
     }
 
-    .delete-btn:hover {
-      background: #ff3333;
-    }
-
+    /* Форма добавления */
     .add-form {
       position: fixed;
       bottom: 0;
@@ -253,49 +286,26 @@
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
     }
-
-    .fab {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      font-size: 28px;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
-      transition: transform 0.2s, box-shadow 0.2s;
-      z-index: 50;
-    }
-
-    .fab:hover {
-      transform: scale(1.1);
-      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
-    }
-
-    .fab:active {
-      transform: scale(0.95);
-    }
   </style>
 </head>
+
 <body>
   <div class="header">
-    <h1>🎁 Мой Вишлист</h1>
+    <h1>🎁 Вишлист</h1>
     <div class="counter" id="counter">0 желаний</div>
+    <div class="viewing-banner" id="viewing-banner">
+      👀 Ты смотришь чужой вишлист
+    </div>
+    <button class="share-btn" id="share-btn" style="display:none;">📤 Поделиться</button>
   </div>
 
   <div class="empty-state active" id="empty-state">
     <div class="empty-icon">🎁</div>
     <h2>Пока пусто</h2>
-    <p>Добавь своё первое желание!</p>
+    <p id="empty-text">Добавь своё первое желание!</p>
   </div>
 
   <div class="wishes-list" id="wishes-list"></div>
-
-  <button class="fab" id="fab-btn">+</button>
 
   <div class="add-form" id="add-form">
     <input type="text" id="new-title" placeholder="Что хочешь?">
@@ -319,20 +329,35 @@
     tg.ready();
     tg.expand();
 
-    const userId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 12345;
+    // Определяем режим: свой вишлист или просмотр чужого
+    const urlParams = new URLSearchParams(window.location.search);
+    const viewUserId = urlParams.get('view');
+    const isViewingOther = viewUserId !== null;
+
+    const myUserId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 12345;
+    const currentUserId = isViewingOther ? viewUserId : myUserId;
     const API_URL = '';
 
     const categoryIcons = {
-      tech: '📱',
-      perfume: '🌸',
-      clothes: '👕',
-      games: '🎮',
-      books: '📚',
-      other: '✨'
+      tech: '📱', perfume: '🌸', clothes: '👕',
+      games: '🎮', books: '📚', other: '✨'
     };
 
+    // UI элементы
+    const shareBtn = document.getElementById('share-btn');
+    const viewingBanner = document.getElementById('viewing-banner');
+    const emptyText = document.getElementById('empty-text');
+
+    // Если смотрим чужой — показываем баннер, прячем кнопку поделиться, меняем текст
+    if (isViewingOther) {
+      viewingBanner.classList.add('active');
+      emptyText.textContent = 'У этого пользователя пока нет желаний';
+    } else {
+      shareBtn.style.display = 'inline-block';
+    }
+
     async function loadWishes() {
-      const res = await fetch(`${API_URL}/api/wishes?user_id=${userId}`);
+      const res = await fetch(`${API_URL}/api/wishes?user_id=${currentUserId}`);
       const wishes = await res.json();
       const list = document.getElementById('wishes-list');
       const emptyState = document.getElementById('empty-state');
@@ -354,12 +379,14 @@
             <div class="wish-title">${w.title}</div>
             ${w.link ? `<a href="${w.link}" target="_blank" class="wish-link">🔗 Ссылка</a>` : ''}
           </div>
+          ${!isViewingOther ? `
           <div class="wish-actions">
             <button class="action-btn complete-btn" onclick="toggleComplete(${w.id})">
               ${w.completed ? '↩' : '✓'}
             </button>
             <button class="action-btn delete-btn" onclick="deleteWish(${w.id})">×</button>
           </div>
+          ` : ''}
         </div>
       `).join('');
     }
@@ -382,15 +409,30 @@
       tg.HapticFeedback.notificationOccurred('success');
     }
 
-    const fabBtn = document.getElementById('fab-btn');
+    // Кнопка "Поделиться"
+    shareBtn.addEventListener('click', () => {
+      const shareUrl = `https://t.me/${tg.initDataUnsafe.user.username || 'your_bot_username'}?start=view_${myUserId}`;
+
+      if (navigator.share) {
+        navigator.share({
+          title: 'Мой вишлист',
+          text: 'Посмотри мои желания!',
+          url: shareUrl
+        });
+      } else {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          tg.showPopup({
+            message: 'Ссылка скопирована! Отправь её другу через бота.',
+            buttons: [{ type: 'ok' }]
+          });
+        });
+      }
+    });
+
+    // Форма добавления
     const addForm = document.getElementById('add-form');
     const cancelBtn = document.getElementById('cancel-btn');
     const submitBtn = document.getElementById('submit-btn');
-
-    fabBtn.addEventListener('click', () => {
-      addForm.classList.add('active');
-      document.getElementById('new-title').focus();
-    });
 
     cancelBtn.addEventListener('click', () => {
       addForm.classList.remove('active');
@@ -410,7 +452,7 @@
       await fetch(`${API_URL}/api/wishes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, title, link, category })
+        body: JSON.stringify({ user_id: myUserId, title, link, category })
       });
 
       addForm.classList.remove('active');
@@ -425,8 +467,8 @@
       document.getElementById('new-category').value = 'other';
     }
 
-    // Нативная кнопка Telegram (дублирует FAB)
-    if (tg.initDataUnsafe.user) {
+    // Нативная кнопка Telegram
+    if (tg.initDataUnsafe.user && !isViewingOther) {
       tg.MainButton.setText("Добавить желание");
       tg.MainButton.show();
       tg.MainButton.onClick(() => {
@@ -438,4 +480,5 @@
     loadWishes();
   </script>
 </body>
+
 </html>
