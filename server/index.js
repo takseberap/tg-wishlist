@@ -40,7 +40,7 @@ app.get('/api/wishes', (req, res) => {
 
 // Добавить желание
 app.post('/api/wishes', (req, res) => {
-    const { user_id, title, link } = req.body;
+    const { user_id, title, link, category } = req.body;
     if (!user_id || !title) {
         return res.status(400).json({ error: 'user_id and title are required' });
     }
@@ -51,6 +51,8 @@ app.post('/api/wishes', (req, res) => {
         tg_user_id: parseInt(user_id),
         title,
         link: link || null,
+        category: category || 'other',
+        completed: false,
         created_at: new Date().toISOString()
     };
     wishes.push(newWish);
@@ -69,4 +71,17 @@ app.delete('/api/wishes/:id', (req, res) => {
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
+});
+
+app.post('/api/wishes/:id/toggle', (req, res) => {
+    const id = parseInt(req.params.id);
+    const wishes = readDB();
+    const wish = wishes.find(w => w.id === id);
+    if (wish) {
+        wish.completed = !wish.completed;
+        writeDB(wishes);
+        res.json(wish);
+    } else {
+        res.status(404).json({ error: 'Wish not found' });
+    }
 });
