@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вишлист</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { 
+      font-family: sans-serif; 
+      padding: 20px; 
+      background: var(--tg-theme-bg-color, #fff); 
+      color: var(--tg-theme-text-color, #000); 
+    }
+    .wish-item { 
+      padding: 10px; 
+      margin-bottom: 10px; 
+      background: var(--tg-theme-secondary-bg-color, #f0f0f0); 
+      border-radius: 8px; 
+    }
+    input { 
+      width: 100%; 
+      padding: 10px; 
+      margin-top: 10px; 
+      border-radius: 8px; 
+      border: 1px solid #ccc; 
+      box-sizing: border-box; 
+      background: var(--tg-theme-secondary-bg-color, #f0f0f0); 
+      color: var(--tg-theme-text-color, #000); 
+    }
+    button { 
+      width: 100%; 
+      padding: 12px; 
+      margin-top: 10px; 
+      border-radius: 8px; 
+      border: none; 
+      background: #2481cc; 
+      color: white; 
+      font-size: 16px; 
+      cursor: pointer; 
+    }
+    button:hover { background: #1a6aa8; }
+    a { color: var(--tg-theme-link-color, #2481cc); }
+  </style>
+</head>
+<body>
+  <h2>Мои хотелки</h2>
+  <div id="wishes-list">Загрузка...</div>
+  
+  <input type="text" id="new-title" placeholder="Что хочешь?">
+  <input type="text" id="new-link" placeholder="Ссылка (необязательно)">
+  <button id="add-btn">Добавить желание</button>
+  
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const userId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 12345;
+    const API_URL = '';
+
+    async function loadWishes() {
+      const res = await fetch(`${API_URL}/api/wishes?user_id=${userId}`);
+      const wishes = await res.json();
+      const list = document.getElementById('wishes-list');
+      
+      if (wishes.length === 0) {
+        list.innerHTML = 'Пока пусто. Добавь первое желание!';
+        return;
+      }
+
+      list.innerHTML = wishes.map(w => `
+        <div class="wish-item">
+          <strong>${w.title}</strong><br>
+          ${w.link ? `<a href="${w.link}" target="_blank">Ссылка</a>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // Обычная кнопка для тестов в браузере
+    document.getElementById('add-btn').addEventListener('click', async () => {
+      const title = document.getElementById('new-title').value;
+      const link = document.getElementById('new-link').value;
+      
+      if (!title) {
+        alert('Введи название!');
+        return;
+      }
+
+      await fetch(`${API_URL}/api/wishes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, title, link })
+      });
+
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-link').value = '';
+      loadWishes();
+    });
+
+    // Нативная кнопка Telegram (появится только внутри Telegram)
+    if (tg.initDataUnsafe.user) {
+      tg.MainButton.setText("Добавить желание");
+      tg.MainButton.show();
+      tg.MainButton.onClick(async () => {
+        const title = document.getElementById('new-title').value;
+        const link = document.getElementById('new-link').value;
+        
+        if (!title) return tg.showPopup({ message: 'Введи название!' });
+
+        await fetch(`${API_URL}/api/wishes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: userId, title, link })
+        });
+
+        document.getElementById('new-title').value = '';
+        document.getElementById('new-link').value = '';
+        loadWishes();
+        tg.HapticFeedback.notificationOccurred('success');
+      });
+    }
+
+    loadWishes();
+  </script>
+</body>
+</html>
