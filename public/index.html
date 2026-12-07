@@ -1,19 +1,286 @@
-// Кнопка "Поделиться"
-shareBtn.addEventListener('click', () => {
-  const shareUrl = `${window.location.origin}?view=${myUserId}`;
-  
-  if (navigator.share) {
-    navigator.share({
-      title: 'Мой вишлист',
-      text: 'Посмотри мои желания!',
-      url: shareUrl
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вишлист</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--tg-theme-bg-color, #f5f5f5);
+      color: var(--tg-theme-text-color, #000);
+      padding: 20px;
+      padding-bottom: 100px;
+      min-height: 100vh;
+    }
+    .header { text-align: center; margin-bottom: 30px; }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .counter { font-size: 14px; color: var(--tg-theme-hint-color, #999); margin-bottom: 12px; }
+    .viewing-banner {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .viewing-banner.active { display: block; }
+    .share-btn {
+      background: var(--tg-theme-secondary-bg-color, #fff);
+      color: var(--tg-theme-text-color, #000);
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: transform 0.2s;
+    }
+    .share-btn:hover { transform: scale(1.05); }
+    .empty-state { text-align: center; padding: 60px 20px; display: none; }
+    .empty-state.active { display: block; }
+    .empty-icon { font-size: 80px; margin-bottom: 20px; animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .empty-state h2 { font-size: 20px; margin-bottom: 10px; }
+    .empty-state p { color: var(--tg-theme-hint-color, #999); font-size: 14px; }
+    .wishes-list { display: flex; flex-direction: column; gap: 12px; }
+    .wish-card {
+      background: var(--tg-theme-secondary-bg-color, #fff);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideIn 0.3s ease-out;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .wish-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); }
+    .wish-card.completed { opacity: 0.6; }
+    .wish-card.completed .wish-title { text-decoration: line-through; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .category-icon { font-size: 32px; flex-shrink: 0; }
+    .wish-content { flex: 1; min-width: 0; }
+    .wish-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wish-link { font-size: 13px; color: var(--tg-theme-link-color, #2481cc); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+    .wish-link:hover { text-decoration: underline; }
+    .wish-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .action-btn { width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: transform 0.2s; }
+    .action-btn:hover { transform: scale(1.1); }
+    .complete-btn { background: #4CAF50; color: white; }
+    .delete-btn { background: #ff4444; color: white; }
+    .add-form {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--tg-theme-bg-color, #fff);
+      padding: 20px;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
+      border-radius: 20px 20px 0 0;
+      transform: translateY(100%);
+      transition: transform 0.3s ease-out;
+      z-index: 100;
+    }
+    .add-form.active { transform: translateY(0); }
+    .add-form input, .add-form select {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--tg-theme-hint-color, #ddd);
+      background: var(--tg-theme-secondary-bg-color, #f5f5f5);
+      color: var(--tg-theme-text-color, #000);
+      font-size: 15px;
+    }
+    .add-form input:focus, .add-form select:focus { outline: none; border-color: #667eea; }
+    .form-buttons { display: flex; gap: 10px; }
+    .form-buttons button { flex: 1; padding: 12px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .form-buttons button:hover { opacity: 0.9; }
+    .btn-cancel { background: var(--tg-theme-secondary-bg-color, #f0f0f0); color: var(--tg-theme-text-color, #000); }
+    .btn-submit { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🎁 Вишлист</h1>
+    <div class="counter" id="counter">0 желаний</div>
+    <div class="viewing-banner" id="viewing-banner">👀 Ты смотришь чужой вишлист</div>
+    <button class="share-btn" id="share-btn" style="display:none;">📤 Поделиться</button>
+  </div>
+
+  <div class="empty-state active" id="empty-state">
+    <div class="empty-icon">🎁</div>
+    <h2>Пока пусто</h2>
+    <p id="empty-text">Добавь своё первое желание!</p>
+  </div>
+
+  <div class="wishes-list" id="wishes-list"></div>
+
+  <div class="add-form" id="add-form">
+    <input type="text" id="new-title" placeholder="Что хочешь?">
+    <input type="text" id="new-link" placeholder="Ссылка (необязательно)">
+    <select id="new-category">
+      <option value="other">✨ Другое</option>
+      <option value="tech">📱 Техника</option>
+      <option value="perfume">🌸 Парфюм</option>
+      <option value="clothes">👕 Одежда</option>
+      <option value="games">🎮 Игры</option>
+      <option value="books">📚 Книги</option>
+    </select>
+    <div class="form-buttons">
+      <button class="btn-cancel" id="cancel-btn">Отмена</button>
+      <button class="btn-submit" id="submit-btn">Добавить</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const viewUserId = urlParams.get('view');
+    const isViewingOther = viewUserId !== null;
+
+    const myUserId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 12345;
+    const currentUserId = isViewingOther ? viewUserId : myUserId;
+    const API_URL = '';
+
+    const categoryIcons = {
+      tech: '📱', perfume: '🌸', clothes: '👕',
+      games: '🎮', books: '📚', other: '✨'
+    };
+
+    const shareBtn = document.getElementById('share-btn');
+    const viewingBanner = document.getElementById('viewing-banner');
+    const emptyText = document.getElementById('empty-text');
+
+    if (isViewingOther) {
+      viewingBanner.classList.add('active');
+      emptyText.textContent = 'У этого пользователя пока нет желаний';
+    } else {
+      shareBtn.style.display = 'inline-block';
+    }
+
+    async function loadWishes() {
+      const res = await fetch(API_URL + '/api/wishes?user_id=' + currentUserId);
+      const wishes = await res.json();
+      const list = document.getElementById('wishes-list');
+      const emptyState = document.getElementById('empty-state');
+      const counter = document.getElementById('counter');
+
+      counter.textContent = wishes.length + ' ' + getWishWord(wishes.length);
+
+      if (wishes.length === 0) {
+        emptyState.classList.add('active');
+        list.innerHTML = '';
+        return;
+      }
+
+      emptyState.classList.remove('active');
+      list.innerHTML = wishes.map(function(w) {
+        return '<div class="wish-card ' + (w.completed ? 'completed' : '') + '">' +
+          '<div class="category-icon">' + (categoryIcons[w.category] || '✨') + '</div>' +
+          '<div class="wish-content">' +
+            '<div class="wish-title">' + w.title + '</div>' +
+            (w.link ? '<a href="' + w.link + '" target="_blank" class="wish-link">🔗 Ссылка</a>' : '') +
+          '</div>' +
+          (!isViewingOther ? '<div class="wish-actions">' +
+            '<button class="action-btn complete-btn" onclick="toggleComplete(' + w.id + ')">' + (w.completed ? '↩' : '✓') + '</button>' +
+            '<button class="action-btn delete-btn" onclick="deleteWish(' + w.id + ')">×</button>' +
+          '</div>' : '') +
+        '</div>';
+      }).join('');
+    }
+
+    function getWishWord(count) {
+      if (count % 10 === 1 && count % 100 !== 11) return 'желание';
+      if ([2, 3, 4].indexOf(count % 10) !== -1 && [12, 13, 14].indexOf(count % 100) === -1) return 'желания';
+      return 'желаний';
+    }
+
+    async function deleteWish(id) {
+      await fetch(API_URL + '/api/wishes/' + id, { method: 'DELETE' });
+      loadWishes();
+      tg.HapticFeedback.impactOccurred('light');
+    }
+
+    async function toggleComplete(id) {
+      await fetch(API_URL + '/api/wishes/' + id + '/toggle', { method: 'POST' });
+      loadWishes();
+      tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    shareBtn.addEventListener('click', function() {
+      var shareUrl = window.location.origin + '?view=' + myUserId;
+      if (navigator.share) {
+        navigator.share({ title: 'Мой вишлист', text: 'Посмотри мои желания!', url: shareUrl });
+      } else {
+        navigator.clipboard.writeText(shareUrl).then(function() {
+          tg.showPopup({ message: 'Ссылка скопирована! Отправь её другу.', buttons: [{ type: 'ok' }] });
+        });
+      }
     });
-  } else {
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      tg.showPopup({
-        message: 'Ссылка скопирована! Отправь её другу.',
-        buttons: [{ type: 'ok' }]
+
+    var addForm = document.getElementById('add-form');
+    var cancelBtn = document.getElementById('cancel-btn');
+    var submitBtn = document.getElementById('submit-btn');
+
+    cancelBtn.addEventListener('click', function() {
+      addForm.classList.remove('active');
+      clearForm();
+    });
+
+    submitBtn.addEventListener('click', async function() {
+      var title = document.getElementById('new-title').value;
+      var link = document.getElementById('new-link').value;
+      var category = document.getElementById('new-category').value;
+
+      if (!title) {
+        tg.showPopup({ message: 'Введи название!' });
+        return;
+      }
+
+      await fetch(API_URL + '/api/wishes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: myUserId, title: title, link: link, category: category })
       });
+
+      addForm.classList.remove('active');
+      clearForm();
+      loadWishes();
+      tg.HapticFeedback.notificationOccurred('success');
     });
-  }
-});
+
+    function clearForm() {
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-link').value = '';
+      document.getElementById('new-category').value = 'other';
+    }
+
+    if (tg.initDataUnsafe.user && !isViewingOther) {
+      tg.MainButton.setText("Добавить желание");
+      tg.MainButton.show();
+      tg.MainButton.onClick(function() {
+        addForm.classList.add('active');
+        document.getElementById('new-title').focus();
+      });
+    }
+
+    loadWishes();
+  </script>
+</body>
+</html>
