@@ -65,10 +65,24 @@
       gap: 12px;
       animation: slideIn 0.3s ease-out;
       transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
     }
     .wish-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); }
     .wish-card.completed { opacity: 0.6; }
     .wish-card.completed .wish-title { text-decoration: line-through; }
+    .wish-card.reserved { border: 2px solid #667eea; }
+    .wish-card.reserved::before {
+      content: '🎁 Забронировано';
+      position: absolute;
+      top: -10px;
+      right: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
     @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
     .category-icon { font-size: 32px; flex-shrink: 0; }
     .wish-content { flex: 1; min-width: 0; }
@@ -76,10 +90,25 @@
     .wish-link { font-size: 13px; color: var(--tg-theme-link-color, #2481cc); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
     .wish-link:hover { text-decoration: underline; }
     .wish-actions { display: flex; gap: 8px; flex-shrink: 0; }
-    .action-btn { width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: transform 0.2s; }
+    .action-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: transform 0.2s;
+    }
     .action-btn:hover { transform: scale(1.1); }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
     .complete-btn { background: #4CAF50; color: white; }
     .delete-btn { background: #ff4444; color: white; }
+    .reserve-btn { background: #667eea; color: white; width: auto; padding: 0 14px; border-radius: 18px; font-size: 13px; font-weight: 600; }
+    .reserve-btn.reserved { background: #4CAF50; }
+    .unreserve-btn { background: #ff9800; color: white; width: auto; padding: 0 14px; border-radius: 18px; font-size: 13px; font-weight: 600; }
     .add-form {
       position: fixed;
       bottom: 0;
@@ -191,16 +220,37 @@
 
       emptyState.classList.remove('active');
       list.innerHTML = wishes.map(function(w) {
-        return '<div class="wish-card ' + (w.completed ? 'completed' : '') + '">' +
+        var cardClass = 'wish-card';
+        if (w.completed) cardClass += ' completed';
+        if (w.reserved) cardClass += ' reserved';
+
+        var actionsHtml = '';
+
+        if (isViewingOther) {
+          // Просмотр чужого вишлиста — кнопка "Забронировать"
+          if (w.reserved) {
+            actionsHtml = '<button class="action-btn reserve-btn reserved" disabled>Забронировано ✓</button>';
+          } else {
+            actionsHtml = '<button class="action-btn reserve-btn" onclick="reserveWish(' + w.id + ')">Забронировать 🎁</button>';
+          }
+        } else {
+          // Свой вишлист — кнопки ✓, × и "Снять бронь"
+          actionsHtml = '<div class="wish-actions">';
+          actionsHtml += '<button class="action-btn complete-btn" onclick="toggleComplete(' + w.id + ')">' + (w.completed ? '↩' : '✓') + '</button>';
+          if (w.reserved) {
+            actionsHtml += '<button class="action-btn unreserve-btn" onclick="unreserveWish(' + w.id + ')">Снять</button>';
+          }
+          actionsHtml += '<button class="action-btn delete-btn" onclick="deleteWish(' + w.id + ')">×</button>';
+          actionsHtml += '</div>';
+        }
+
+        return '<div class="' + cardClass + '">' +
           '<div class="category-icon">' + (categoryIcons[w.category] || '✨') + '</div>' +
           '<div class="wish-content">' +
             '<div class="wish-title">' + w.title + '</div>' +
             (w.link ? '<a href="' + w.link + '" target="_blank" class="wish-link">🔗 Ссылка</a>' : '') +
           '</div>' +
-          (!isViewingOther ? '<div class="wish-actions">' +
-            '<button class="action-btn complete-btn" onclick="toggleComplete(' + w.id + ')">' + (w.completed ? '↩' : '✓') + '</button>' +
-            '<button class="action-btn delete-btn" onclick="deleteWish(' + w.id + ')">×</button>' +
-          '</div>' : '') +
+          actionsHtml +
         '</div>';
       }).join('');
     }
@@ -221,6 +271,57 @@
       await fetch(API_URL + '/api/wishes/' + id + '/toggle', { method: 'POST' });
       loadWishes();
       tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    async function reserveWish(id) {
+      tg.showPopup({
+        message: 'Забронировать этот подарок? Владелец не узнает, кто это сделал.',
+        buttons: [
+          { id: 'yes', type: 'default', text: 'Забронировать' },
+          { type: 'cancel' }
+        ]
+      }, function(btnId) {
+        if (btnId === 'yes') {
+          fetch(API_URL + '/api/wishes/' + id + '/reserve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: myUserId })
+          }).then(function(res) {
+            if (res.ok) {
+              loadWishes();
+              tg.HapticFeedback.notificationOccurred('success');
+              tg.showPopup({ message: 'Подарок забронирован! 🎁', buttons: [{ type: 'ok' }] });
+            } else {
+              res.json().then(function(data) {
+                tg.showPopup({ message: data.error || 'Ошибка', buttons: [{ type: 'ok' }] });
+              });
+            }
+          });
+        }
+      });
+    }
+
+    async function unreserveWish(id) {
+      tg.showPopup({
+        message: 'Снять бронь с этого подарка?',
+        buttons: [
+          { id: 'yes', type: 'destructive', text: 'Снять бронь' },
+          { type: 'cancel' }
+        ]
+      }, function(btnId) {
+        if (btnId === 'yes') {
+          fetch(API_URL + '/api/wishes/' + id + '/unreserve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: myUserId })
+          }).then(function(res) {
+            if (res.ok) {
+              loadWishes();
+              tg.HapticFeedback.notificationOccurred('success');
+            }
+          });
+        }
+      });
     }
 
     shareBtn.addEventListener('click', function() {
