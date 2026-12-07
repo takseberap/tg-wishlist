@@ -21,12 +21,23 @@
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
     }
-    .subtitle { font-size: 14px; color: var(--tg-theme-hint-color, #999); margin-bottom: 12px; }
-    .back-btn {
-      display: none; background: none; border: none; font-size: 16px; color: var(--tg-theme-link-color, #667eea);
-      cursor: pointer; margin-bottom: 12px; padding: 8px 0;
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 20px;
+      background: var(--tg-theme-secondary-bg-color, #fff);
+      padding: 4px; border-radius: 12px;
     }
-    .back-btn.active { display: block; }
+    .tab {
+      flex: 1; padding: 10px; border: none; background: none;
+      border-radius: 8px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+      color: var(--tg-theme-hint-color, #999);
+    }
+    .tab.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .section { display: none; }
+    .section.active { display: block; }
     .share-btn {
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white; border: none; padding: 10px 20px; border-radius: 24px;
@@ -110,7 +121,8 @@
     @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
     .empty-state h2 { font-size: 20px; margin-bottom: 10px; }
     .empty-state p { color: var(--tg-theme-hint-color, #999); font-size: 14px; }
-    /* Модальное окно добавления друга */
+    .counter { text-align: center; margin-bottom: 16px; color: var(--tg-theme-hint-color, #999); font-size: 14px; }
+    /* Модальное окно */
     .modal-overlay {
       display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center;
@@ -137,6 +149,16 @@
     }
     .btn-cancel { background: var(--tg-theme-secondary-bg-color, #f0f0f0); color: var(--tg-theme-text-color, #000); }
     .btn-submit { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .not-found-banner {
+      background: #fff3cd; border: 1px solid #ffc107; border-radius: 12px;
+      padding: 16px; margin-top: 16px; display: none;
+    }
+    .not-found-banner.active { display: block; }
+    .not-found-banner p { margin-bottom: 12px; font-size: 14px; }
+    .invite-btn {
+      background: #667eea; color: white; border: none; padding: 8px 16px;
+      border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
     /* Форма добавления желания */
     .add-form {
       position: fixed; bottom: 0; left: 0; right: 0;
@@ -157,29 +179,33 @@
       flex: 1; padding: 12px; border-radius: 12px; border: none;
       font-size: 15px; font-weight: 600; cursor: pointer;
     }
-    .btn-cancel { background: var(--tg-theme-secondary-bg-color, #f0f0f0); color: var(--tg-theme-text-color, #000); }
-    .btn-submit { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
-    .viewing-banner {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white; padding: 10px 16px; border-radius: 12px;
-      font-size: 14px; margin-bottom: 16px; display: none;
-    }
-    .viewing-banner.active { display: block; }
   </style>
 </head>
 <body>
-  <button class="back-btn" id="back-btn">← Назад к друзьям</button>
-  
   <div class="header">
     <h1>🎁 Вишлист</h1>
-    <div class="subtitle" id="subtitle">Твои друзья</div>
-    <button class="share-btn" id="share-btn">📤 Поделиться моим вишлистом</button>
   </div>
 
-  <div class="viewing-banner" id="viewing-banner">👀 Режим просмотра</div>
+  <!-- Вкладки -->
+  <div class="tabs">
+    <button class="tab active" id="tab-wishes">Мой вишлист</button>
+    <button class="tab" id="tab-friends">Друзья</button>
+  </div>
 
-  <!-- Список друзей -->
-  <div id="friends-section">
+  <!-- Секция: Мой вишлист -->
+  <div class="section active" id="section-wishes">
+    <button class="share-btn" id="share-btn">📤 Поделиться моим вишлистом</button>
+    <div class="counter" id="wish-counter" style="margin-top:16px;"></div>
+    <div class="empty-state active" id="wishes-empty">
+      <div class="empty-icon">🎁</div>
+      <h2>Пока пусто</h2>
+      <p>Добавь своё первое желание!</p>
+    </div>
+    <div class="wishes-list" id="wishes-list"></div>
+  </div>
+
+  <!-- Секция: Друзья -->
+  <div class="section" id="section-friends">
     <div class="section-title">
       <span>Друзья</span>
       <button class="add-friend-btn" id="add-friend-btn">+ Добавить</button>
@@ -187,28 +213,21 @@
     <div class="empty-state active" id="friends-empty">
       <div class="empty-icon">👥</div>
       <h2>Пока нет друзей</h2>
-      <p>Добавь первого друга по ссылке!</p>
+      <p>Добавь первого друга по @username!</p>
     </div>
     <div class="friends-list" id="friends-list"></div>
-  </div>
-
-  <!-- Вишлист друга -->
-  <div id="wish-section" style="display:none;">
-    <div class="counter" id="wish-counter" style="text-align:center; margin-bottom:16px; color: var(--tg-theme-hint-color, #999);"></div>
-    <div class="empty-state" id="wishes-empty">
-      <div class="empty-icon">🎁</div>
-      <h2>Пока пусто</h2>
-      <p>У друга ещё нет желаний</p>
-    </div>
-    <div class="wishes-list" id="wishes-list"></div>
   </div>
 
   <!-- Модальное окно добавления друга -->
   <div class="modal-overlay" id="friend-modal">
     <div class="modal">
       <h3>Добавить друга</h3>
-      <input type="text" id="friend-link" placeholder="Ссылка или user_id друга">
+      <input type="text" id="friend-username" placeholder="@username друга">
       <input type="text" id="friend-nickname" placeholder="Как его называть? (например, Маша)">
+      <div class="not-found-banner" id="not-found-banner">
+        <p>😔 Этот пользователь пока не пользуется вишлистом</p>
+        <button class="invite-btn" id="invite-btn">📨 Пригласить</button>
+      </div>
       <div class="modal-buttons">
         <button class="btn-cancel" id="friend-cancel">Отмена</button>
         <button class="btn-submit" id="friend-submit">Добавить</button>
@@ -216,7 +235,7 @@
     </div>
   </div>
 
-  <!-- Форма добавления желания (только для своего вишлиста) -->
+  <!-- Форма добавления желания -->
   <div class="add-form" id="add-form">
     <input type="text" id="new-title" placeholder="Что хочешь?">
     <input type="text" id="new-link" placeholder="Ссылка (необязательно)">
@@ -239,11 +258,8 @@
     tg.ready();
     tg.expand();
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const viewUserId = urlParams.get('view');
-    const isViewMode = viewUserId !== null;
-
     const myUserId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 12345;
+    const myUsername = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.username : null;
     const API_URL = '';
 
     const categoryIcons = {
@@ -251,61 +267,94 @@
       games: '🎮', books: '📚', other: '✨'
     };
 
-    // Состояние приложения
-    let currentView = 'friends'; // 'friends' или 'wish'
-    let viewingFriendId = null;
+    // Регистрация пользователя при первом входе
+    fetch(API_URL + '/api/users/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: myUserId, username: myUsername })
+    });
 
-    const backBtn = document.getElementById('back-btn');
-    const shareBtn = document.getElementById('share-btn');
-    const subtitle = document.getElementById('subtitle');
-    const friendsSection = document.getElementById('friends-section');
-    const wishSection = document.getElementById('wish-section');
-    const friendsList = document.getElementById('friends-list');
-    const friendsEmpty = document.getElementById('friends-empty');
-    const wishesList = document.getElementById('wishes-list');
-    const wishesEmpty = document.getElementById('wishes-empty');
-    const wishCounter = document.getElementById('wish-counter');
-    const viewingBanner = document.getElementById('viewing-banner');
+    // Вкладки
+    const tabWishes = document.getElementById('tab-wishes');
+    const tabFriends = document.getElementById('tab-friends');
+    const sectionWishes = document.getElementById('section-wishes');
+    const sectionFriends = document.getElementById('section-friends');
 
-    // Навигация
-    function showFriends() {
-      currentView = 'friends';
-      viewingFriendId = null;
-      friendsSection.style.display = 'block';
-      wishSection.style.display = 'none';
-      backBtn.classList.remove('active');
-      subtitle.textContent = 'Твои друзья';
+    tabWishes.addEventListener('click', function() {
+      tabWishes.classList.add('active');
+      tabFriends.classList.remove('active');
+      sectionWishes.classList.add('active');
+      sectionFriends.classList.remove('active');
+      loadMyWishes();
+    });
+
+    tabFriends.addEventListener('click', function() {
+      tabFriends.classList.add('active');
+      tabWishes.classList.remove('active');
+      sectionFriends.classList.add('active');
+      sectionWishes.classList.remove('active');
       loadFriends();
-    }
+    });
 
-    function showFriendWishes(friendId, friendName) {
-      currentView = 'wish';
-      viewingFriendId = friendId;
-      friendsSection.style.display = 'none';
-      wishSection.style.display = 'block';
-      backBtn.classList.add('active');
-      subtitle.textContent = 'Вишлист: ' + friendName;
-      loadWishes(friendId);
-    }
+    // Загрузка моего вишлиста
+    async function loadMyWishes() {
+      const res = await fetch(API_URL + '/api/wishes?user_id=' + myUserId);
+      const wishes = await res.json();
+      const list = document.getElementById('wishes-list');
+      const empty = document.getElementById('wishes-empty');
+      const counter = document.getElementById('wish-counter');
 
-    backBtn.addEventListener('click', showFriends);
+      counter.textContent = wishes.length + ' ' + getWishWord(wishes.length);
+
+      if (wishes.length === 0) {
+        empty.classList.add('active');
+        list.innerHTML = '';
+        return;
+      }
+
+      empty.classList.remove('active');
+      list.innerHTML = wishes.map(function(w) {
+        var cardClass = 'wish-card';
+        if (w.completed) cardClass += ' completed';
+        if (w.reserved) cardClass += ' reserved';
+
+        var actionsHtml = '<div class="wish-actions">';
+        actionsHtml += '<button class="action-btn complete-btn" onclick="toggleComplete(' + w.id + ')">' + (w.completed ? '↩' : '✓') + '</button>';
+        if (w.reserved) {
+          actionsHtml += '<button class="action-btn unreserve-btn" onclick="unreserveWish(' + w.id + ')">Снять</button>';
+        }
+        actionsHtml += '<button class="action-btn delete-btn" onclick="deleteWish(' + w.id + ')">×</button>';
+        actionsHtml += '</div>';
+
+        return '<div class="' + cardClass + '">' +
+          '<div class="category-icon">' + (categoryIcons[w.category] || '✨') + '</div>' +
+          '<div class="wish-content">' +
+            '<div class="wish-title">' + escapeHtml(w.title) + '</div>' +
+            (w.link ? '<a href="' + w.link + '" target="_blank" class="wish-link">🔗 Ссылка</a>' : '') +
+          '</div>' +
+          actionsHtml +
+        '</div>';
+      }).join('');
+    }
 
     // Загрузка друзей
     async function loadFriends() {
       const res = await fetch(API_URL + '/api/friends?user_id=' + myUserId);
       const friends = await res.json();
+      const list = document.getElementById('friends-list');
+      const empty = document.getElementById('friends-empty');
 
       if (friends.length === 0) {
-        friendsEmpty.classList.add('active');
-        friendsList.innerHTML = '';
+        empty.classList.add('active');
+        list.innerHTML = '';
         return;
       }
 
-      friendsEmpty.classList.remove('active');
-      friendsList.innerHTML = friends.map(function(f) {
+      empty.classList.remove('active');
+      list.innerHTML = friends.map(function(f) {
         var initial = f.nickname.charAt(0).toUpperCase();
         var wishText = f.wishes_count + ' ' + getWishWord(f.wishes_count);
-        return '<div class="friend-card" onclick="openFriend(' + f.friend_id + ', \'' + escapeHtml(f.nickname) + '\')">' +
+        return '<div class="friend-card" onclick="viewFriendWishes(' + f.friend_id + ', \'' + escapeHtml(f.nickname) + '\')">' +
           '<div class="friend-avatar">' + initial + '</div>' +
           '<div class="friend-info">' +
             '<div class="friend-name">' + escapeHtml(f.nickname) + '</div>' +
@@ -316,58 +365,37 @@
       }).join('');
     }
 
-    function openFriend(friendId, friendName) {
-      showFriendWishes(friendId, friendName);
-    }
-
-    async function deleteFriend(friendId) {
-      tg.showPopup({
-        message: 'Удалить друга из списка?',
-        buttons: [{ id: 'yes', type: 'destructive', text: 'Удалить' }, { type: 'cancel' }]
-      }, function(btnId) {
-        if (btnId === 'yes') {
-          fetch(API_URL + '/api/friends/' + friendId + '?user_id=' + myUserId, { method: 'DELETE' })
-            .then(function() { loadFriends(); tg.HapticFeedback.impactOccurred('light'); });
-        }
-      });
-    }
-
-    // Загрузка желаний
-    async function loadWishes(userId) {
-      const res = await fetch(API_URL + '/api/wishes?user_id=' + userId);
+    // Просмотр вишлиста друга (открывается в той же вкладке)
+    async function viewFriendWishes(friendId, friendName) {
+      const res = await fetch(API_URL + '/api/wishes?user_id=' + friendId);
       const wishes = await res.json();
+      const list = document.getElementById('wishes-list');
+      const empty = document.getElementById('wishes-empty');
+      const counter = document.getElementById('wish-counter');
 
-      wishCounter.textContent = wishes.length + ' ' + getWishWord(wishes.length);
+      // Переключаемся на вкладку вишлиста
+      tabWishes.click();
+      document.querySelector('.header h1').textContent = '🎁 ' + friendName;
+
+      counter.textContent = wishes.length + ' ' + getWishWord(wishes.length);
 
       if (wishes.length === 0) {
-        wishesEmpty.classList.add('active');
-        wishesList.innerHTML = '';
+        empty.classList.add('active');
+        list.innerHTML = '';
         return;
       }
 
-      wishesEmpty.classList.remove('active');
-      const isOwnWish = parseInt(userId) === myUserId;
-
-      wishesList.innerHTML = wishes.map(function(w) {
+      empty.classList.remove('active');
+      list.innerHTML = wishes.map(function(w) {
         var cardClass = 'wish-card';
         if (w.completed) cardClass += ' completed';
         if (w.reserved) cardClass += ' reserved';
 
         var actionsHtml = '';
-
-        if (isOwnWish) {
-          actionsHtml = '<div class="wish-actions">' +
-            '<button class="action-btn complete-btn" onclick="toggleComplete(' + w.id + ')">' + (w.completed ? '↩' : '✓') + '</button>';
-          if (w.reserved) {
-            actionsHtml += '<button class="action-btn unreserve-btn" onclick="unreserveWish(' + w.id + ')">Снять</button>';
-          }
-          actionsHtml += '<button class="action-btn delete-btn" onclick="deleteWish(' + w.id + ')">×</button></div>';
+        if (w.reserved) {
+          actionsHtml = '<button class="action-btn reserve-btn reserved" disabled>Забронировано ✓</button>';
         } else {
-          if (w.reserved) {
-            actionsHtml = '<button class="action-btn reserve-btn reserved" disabled>Забронировано ✓</button>';
-          } else {
-            actionsHtml = '<button class="action-btn reserve-btn" onclick="reserveWish(' + w.id + ')">Забронировать 🎁</button>';
-          }
+          actionsHtml = '<button class="action-btn reserve-btn" onclick="reserveWish(' + w.id + ')">Забронировать 🎁</button>';
         }
 
         return '<div class="' + cardClass + '">' +
@@ -395,13 +423,13 @@
     // Действия с желаниями
     async function deleteWish(id) {
       await fetch(API_URL + '/api/wishes/' + id, { method: 'DELETE' });
-      loadWishes(myUserId);
+      loadMyWishes();
       tg.HapticFeedback.impactOccurred('light');
     }
 
     async function toggleComplete(id) {
       await fetch(API_URL + '/api/wishes/' + id + '/toggle', { method: 'POST' });
-      loadWishes(myUserId);
+      loadMyWishes();
       tg.HapticFeedback.notificationOccurred('success');
     }
 
@@ -417,9 +445,11 @@
             body: JSON.stringify({ user_id: myUserId })
           }).then(function(res) {
             if (res.ok) {
-              loadWishes(viewingFriendId);
               tg.HapticFeedback.notificationOccurred('success');
               tg.showPopup({ message: 'Подарок забронирован! 🎁', buttons: [{ type: 'ok' }] });
+              // Перезагружаем текущий вид
+              var activeTab = document.querySelector('.tab.active').id;
+              if (activeTab === 'tab-wishes') loadMyWishes();
             } else {
               res.json().then(function(data) {
                 tg.showPopup({ message: data.error || 'Ошибка', buttons: [{ type: 'ok' }] });
@@ -441,7 +471,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ user_id: myUserId })
           }).then(function() {
-            loadWishes(myUserId);
+            loadMyWishes();
             tg.HapticFeedback.notificationOccurred('success');
           });
         }
@@ -449,7 +479,7 @@
     }
 
     // Поделиться
-    shareBtn.addEventListener('click', function() {
+    document.getElementById('share-btn').addEventListener('click', function() {
       var shareUrl = window.location.origin + '?view=' + myUserId;
       if (navigator.share) {
         navigator.share({ title: 'Мой вишлист', text: 'Посмотри мои желания!', url: shareUrl });
@@ -465,10 +495,15 @@
     var addFriendBtn = document.getElementById('add-friend-btn');
     var friendCancel = document.getElementById('friend-cancel');
     var friendSubmit = document.getElementById('friend-submit');
+    var notFoundBanner = document.getElementById('not-found-banner');
+    var inviteBtn = document.getElementById('invite-btn');
+    var foundUserId = null;
 
     addFriendBtn.addEventListener('click', function() {
       friendModal.classList.add('active');
-      document.getElementById('friend-link').focus();
+      notFoundBanner.classList.remove('active');
+      foundUserId = null;
+      document.getElementById('friend-username').focus();
     });
 
     friendCancel.addEventListener('click', function() {
@@ -476,30 +511,60 @@
       clearFriendForm();
     });
 
+    // Поиск пользователя при вводе username
+    document.getElementById('friend-username').addEventListener('input', function() {
+      var username = this.value.trim();
+      if (username.length < 2) {
+        notFoundBanner.classList.remove('active');
+        foundUserId = null;
+        return;
+      }
+
+      fetch(API_URL + '/api/users/search?username=' + encodeURIComponent(username))
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data.found) {
+            foundUserId = data.user.user_id;
+            notFoundBanner.classList.remove('active');
+          } else {
+            foundUserId = null;
+            notFoundBanner.classList.add('active');
+          }
+        });
+    });
+
+    // Кнопка "Пригласить"
+    inviteBtn.addEventListener('click', function() {
+      var username = document.getElementById('friend-username').value.trim().replace('@', '');
+      var inviteUrl = window.location.origin + '?invite=' + myUserId;
+      var inviteText = 'Привет! Добавь меня в друзья в Вишлист: @' + username + ', вот ссылка: ' + inviteUrl;
+      
+      navigator.clipboard.writeText(inviteText).then(function() {
+        tg.showPopup({ message: 'Текст приглашения скопирован! Отправь его другу.', buttons: [{ type: 'ok' }] });
+      });
+    });
+
     friendSubmit.addEventListener('click', function() {
-      var linkOrId = document.getElementById('friend-link').value.trim();
+      var username = document.getElementById('friend-username').value.trim().replace('@', '');
       var nickname = document.getElementById('friend-nickname').value.trim();
 
-      if (!linkOrId) {
-        tg.showPopup({ message: 'Введи ссылку или user_id!' });
+      if (!username) {
+        tg.showPopup({ message: 'Введи @username!' });
         return;
       }
       if (!nickname) {
         tg.showPopup({ message: 'Введи nickname!' });
         return;
       }
-
-      // Извлекаем user_id из ссылки или используем как есть
-      var friendId = extractUserId(linkOrId);
-      if (!friendId) {
-        tg.showPopup({ message: 'Не удалось распознать ссылку. Введи user_id или полную ссылку.' });
+      if (!foundUserId) {
+        tg.showPopup({ message: 'Пользователь не найден. Используй кнопку "Пригласить".' });
         return;
       }
 
       fetch(API_URL + '/api/friends', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: myUserId, friend_id: friendId, nickname: nickname })
+        body: JSON.stringify({ user_id: myUserId, friend_id: foundUserId, nickname: nickname })
       }).then(function(res) {
         if (res.ok) {
           friendModal.classList.remove('active');
@@ -515,24 +580,14 @@
       });
     });
 
-    function extractUserId(input) {
-      // Если это просто число
-      if (/^\d+$/.test(input)) return parseInt(input);
-      // Если это ссылка вида https://...?view=12345
-      var match = input.match(/[?&]view=(\d+)/);
-      if (match) return parseInt(match[1]);
-      // Если ссылка вида https://t.me/...?start=view_12345
-      match = input.match(/view_(\d+)/);
-      if (match) return parseInt(match[1]);
-      return null;
-    }
-
     function clearFriendForm() {
-      document.getElementById('friend-link').value = '';
+      document.getElementById('friend-username').value = '';
       document.getElementById('friend-nickname').value = '';
+      notFoundBanner.classList.remove('active');
+      foundUserId = null;
     }
 
-    // Форма добавления желания (только для своего вишлиста)
+    // Форма добавления желания
     var addForm = document.getElementById('add-form');
     var cancelBtn = document.getElementById('cancel-btn');
     var submitBtn = document.getElementById('submit-btn');
@@ -559,7 +614,7 @@
       }).then(function() {
         addForm.classList.remove('active');
         clearWishForm();
-        loadWishes(myUserId);
+        loadMyWishes();
         tg.HapticFeedback.notificationOccurred('success');
       });
     });
@@ -570,28 +625,18 @@
       document.getElementById('new-category').value = 'other';
     }
 
-    // Нативная кнопка Telegram — только на главной (список друзей)
-    if (tg.initDataUnsafe.user && !isViewMode) {
+    // Нативная кнопка Telegram
+    if (tg.initDataUnsafe.user) {
       tg.MainButton.setText("Добавить желание");
       tg.MainButton.show();
       tg.MainButton.onClick(function() {
-        if (currentView === 'friends') {
-          // На главной — добавляем желание в свой вишлист
-          addForm.classList.add('active');
-          document.getElementById('new-title').focus();
-        }
+        addForm.classList.add('active');
+        document.getElementById('new-title').focus();
       });
     }
 
     // Инициализация
-    if (isViewMode) {
-      // Открыли по ссылке ?view=XXX — показываем вишлист этого пользователя
-      viewingBanner.classList.add('active');
-      shareBtn.style.display = 'none';
-      showFriendWishes(viewUserId, 'Пользователь');
-    } else {
-      showFriends();
-    }
+    loadMyWishes();
   </script>
 </body>
 </html>

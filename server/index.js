@@ -13,6 +13,7 @@ app.use(express.static(path.join(__dirname, '../public')));
 
 const DB_PATH = './wishlists.json';
 const FRIENDS_PATH = './friends.json';
+const USERS_PATH = './users.json';
 
 function readJSON(path) {
   if (!fs.existsSync(path)) {
@@ -30,6 +31,50 @@ function readWishes() { return readJSON(DB_PATH); }
 function writeWishes(data) { writeJSON(DB_PATH, data); }
 function readFriends() { return readJSON(FRIENDS_PATH); }
 function writeFriends(data) { writeJSON(FRIENDS_PATH, data); }
+function readUsers() { return readJSON(USERS_PATH); }
+function writeUsers(data) { writeJSON(USERS_PATH, data); }
+
+// Регистрация пользователя (вызывается при первом входе)
+app.post('/api/users/register', (req, res) => {
+  const { user_id, username } = req.body;
+  if (!user_id) return res.status(400).json({ error: 'user_id required' });
+  
+  const users = readUsers();
+  const existing = users.find(u => u.user_id === parseInt(user_id));
+  
+  if (existing) {
+    // Обновляем username если изменился
+    if (username && existing.username !== username) {
+      existing.username = username;
+      writeUsers(users);
+    }
+    return res.json(existing);
+  }
+  
+  const newUser = {
+    user_id: parseInt(user_id),
+    username: username || null,
+    registered_at: new Date().toISOString()
+  };
+  users.push(newUser);
+  writeUsers(users);
+  res.json(newUser);
+});
+
+// Поиск пользователя по username
+app.get('/api/users/search', (req, res) => {
+  const username = req.query.username;
+  if (!username) return res.status(400).json({ error: 'username required' });
+  
+  const users = readUsers();
+  const user = users.find(u => u.username && u.username.toLowerCase() === username.toLowerCase().replace('@', ''));
+  
+  if (user) {
+    res.json({ found: true, user });
+  } else {
+    res.json({ found: false });
+  }
+});
 
 // === API: Желания ===
 app.get('/api/wishes', (req, res) => {
@@ -104,7 +149,6 @@ app.get('/api/friends', (req, res) => {
   const userId = req.query.user_id;
   if (!userId) return res.status(400).json({ error: 'user_id is required' });
   const friends = readFriends().filter(f => f.user_id === parseInt(userId));
-  // Добавляем количество желаний каждого друга
   const wishes = readWishes();
   const result = friends.map(f => {
     const count = wishes.filter(w => w.tg_user_id === f.friend_id).length;
