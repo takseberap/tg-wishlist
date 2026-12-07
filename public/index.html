@@ -1,18 +1,12 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Вишлист</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--tg-theme-bg-color, #f5f5f5);
@@ -21,564 +15,224 @@
       padding-bottom: 100px;
       min-height: 100vh;
     }
-
-    .header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-
+    .header { text-align: center; margin-bottom: 24px; }
     .header h1 {
-      font-size: 28px;
-      font-weight: 700;
-      margin-bottom: 8px;
+      font-size: 28px; font-weight: 700; margin-bottom: 8px;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
     }
-
     .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 20px;
+      display: flex; gap: 8px; margin-bottom: 20px;
       background: var(--tg-theme-secondary-bg-color, #fff);
-      padding: 4px;
-      border-radius: 12px;
+      padding: 4px; border-radius: 12px;
     }
-
     .tab {
-      flex: 1;
-      padding: 10px;
-      border: none;
-      background: none;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
+      flex: 1; padding: 10px; border: none; background: none;
+      border-radius: 8px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
       color: var(--tg-theme-hint-color, #999);
     }
-
     .tab.active {
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
     }
-
-    .section {
-      display: none;
-    }
-
-    .section.active {
-      display: block;
-    }
-
+    .section { display: none; }
+    .section.active { display: block; }
     .share-btn {
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      padding: 10px 20px;
-      border-radius: 24px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 10px;
+      color: white; border: none; padding: 10px 20px; border-radius: 24px;
+      font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px;
       transition: transform 0.2s;
     }
-
-    .share-btn:hover {
-      transform: scale(1.05);
-    }
-
+    .share-btn:hover { transform: scale(1.05); }
     .section-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 20px 0 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      font-size: 18px; font-weight: 700; margin: 20px 0 12px;
+      display: flex; justify-content: space-between; align-items: center;
     }
-
     .add-friend-btn {
-      background: none;
-      border: 2px solid #667eea;
-      color: #667eea;
-      padding: 6px 14px;
-      border-radius: 16px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
+      background: none; border: 2px solid #667eea; color: #667eea;
+      padding: 6px 14px; border-radius: 16px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
     }
-
-    .add-friend-btn:hover {
-      background: #667eea;
-      color: white;
-    }
-
-    .friends-list,
-    .wishes-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
+    .add-friend-btn:hover { background: #667eea; color: white; }
+    .friends-list, .wishes-list { display: flex; flex-direction: column; gap: 12px; }
     .friend-card {
       background: var(--tg-theme-secondary-bg-color, #fff);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
+      border-radius: 16px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
       animation: slideIn 0.3s ease-out;
     }
-
-    .friend-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    }
-
+    .friend-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
     .friend-avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
+      width: 48px; height: 48px; border-radius: 50%;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      font-size: 20px;
-      font-weight: 700;
-      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 20px; font-weight: 700; flex-shrink: 0;
     }
-
-    .friend-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .friend-name {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 2px;
-    }
-
-    .friend-wishes {
-      font-size: 13px;
-      color: var(--tg-theme-hint-color, #999);
-    }
-
+    .friend-info { flex: 1; min-width: 0; }
+    .friend-name { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+    .friend-wishes { font-size: 13px; color: var(--tg-theme-hint-color, #999); }
     .friend-delete {
-      background: none;
-      border: none;
-      color: #ff4444;
-      font-size: 20px;
-      cursor: pointer;
-      padding: 8px;
-      opacity: 0.6;
-      transition: opacity 0.2s;
+      background: none; border: none; color: #ff4444; font-size: 20px;
+      cursor: pointer; padding: 8px; opacity: 0.6; transition: opacity 0.2s;
     }
-
-    .friend-delete:hover {
-      opacity: 1;
-    }
-
+    .friend-delete:hover { opacity: 1; }
     .wish-card {
       background: var(--tg-theme-secondary-bg-color, #fff);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      border-radius: 16px; padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: flex; align-items: center; gap: 12px;
       animation: slideIn 0.3s ease-out;
       transition: transform 0.2s;
       position: relative;
     }
-
-    .wish-card:hover {
-      transform: translateY(-2px);
-    }
-
-    .wish-card.completed {
-      opacity: 0.6;
-    }
-
-    .wish-card.completed .wish-title {
-      text-decoration: line-through;
-    }
-
-    .wish-card.reserved {
-      border: 2px solid #667eea;
-    }
-
+    .wish-card:hover { transform: translateY(-2px); }
+    .wish-card.completed { opacity: 0.6; }
+    .wish-card.completed .wish-title { text-decoration: line-through; }
+    .wish-card.reserved { border: 2px solid #667eea; }
     .wish-card.reserved::before {
-      content: '🎁 Забронировано';
-      position: absolute;
-      top: -10px;
-      right: 12px;
+      content: '🎁 Забронировано'; position: absolute; top: -10px; right: 12px;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 4px 10px;
-      border-radius: 12px;
-      font-size: 11px;
-      font-weight: 600;
+      color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
     }
-
-    @keyframes slideIn {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .category-icon {
-      font-size: 32px;
-      flex-shrink: 0;
-    }
-
-    .wish-content {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .wish-title {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 4px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .wish-link {
-      font-size: 13px;
-      color: var(--tg-theme-link-color, #2481cc);
-      text-decoration: none;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      display: block;
-    }
-
-    .wish-link:hover {
-      text-decoration: underline;
-    }
-
-    .wish-actions {
-      display: flex;
-      gap: 8px;
-      flex-shrink: 0;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
+    @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .category-icon { font-size: 32px; flex-shrink: 0; }
+    .wish-content { flex: 1; min-width: 0; }
+    .wish-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wish-link { font-size: 13px; color: var(--tg-theme-link-color, #2481cc); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+    .wish-link:hover { text-decoration: underline; }
+    .wish-actions { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
     .action-btn {
-      border: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      font-weight: 600;
-      transition: transform 0.2s;
-      padding: 8px 12px;
-      border-radius: 18px;
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 600; transition: transform 0.2s; padding: 8px 12px; border-radius: 18px;
     }
-
-    .action-btn:hover {
-      transform: scale(1.05);
-    }
-
-    .action-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .complete-btn {
-      background: #4CAF50;
-      color: white;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      font-size: 18px;
-      padding: 0;
-    }
-
-    .delete-btn {
-      background: #ff4444;
-      color: white;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      font-size: 18px;
-      padding: 0;
-    }
-
-    .reserve-btn {
-      background: #667eea;
-      color: white;
-    }
-
-    .reserve-btn.reserved {
-      background: #4CAF50;
-    }
-
-    .unreserve-btn {
-      background: #ff9800;
-      color: white;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 60px 20px;
-      display: none;
-    }
-
-    .empty-state.active {
-      display: block;
-    }
-
-    .empty-icon {
-      font-size: 80px;
-      margin-bottom: 20px;
-      animation: float 3s ease-in-out infinite;
-    }
-
-    @keyframes float {
-
-      0%,
-      100% {
-        transform: translateY(0);
-      }
-
-      50% {
-        transform: translateY(-10px);
-      }
-    }
-
-    .empty-state h2 {
-      font-size: 20px;
-      margin-bottom: 10px;
-    }
-
-    .empty-state p {
-      color: var(--tg-theme-hint-color, #999);
-      font-size: 14px;
-    }
-
-    .counter {
-      text-align: center;
-      margin-bottom: 16px;
-      color: var(--tg-theme-hint-color, #999);
-      font-size: 14px;
-    }
-
+    .action-btn:hover { transform: scale(1.05); }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .complete-btn { background: #4CAF50; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; padding: 0; }
+    .delete-btn { background: #ff4444; color: white; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; padding: 0; }
+    .reserve-btn { background: #667eea; color: white; }
+    .reserve-btn.reserved { background: #4CAF50; }
+    .unreserve-btn { background: #ff9800; color: white; }
+    .empty-state { text-align: center; padding: 60px 20px; display: none; }
+    .empty-state.active { display: block; }
+    .empty-icon { font-size: 80px; margin-bottom: 20px; animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .empty-state h2 { font-size: 20px; margin-bottom: 10px; }
+    .empty-state p { color: var(--tg-theme-hint-color, #999); font-size: 14px; }
+    .counter { text-align: center; margin-bottom: 16px; color: var(--tg-theme-hint-color, #999); font-size: 14px; }
     /* Модальное окно */
     .modal-overlay {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.5);
-      z-index: 200;
-      align-items: flex-end;
-      justify-content: center;
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center;
     }
-
-    .modal-overlay.active {
-      display: flex;
-    }
-
+    .modal-overlay.active { display: flex; }
     .modal {
       background: var(--tg-theme-bg-color, #fff);
-      border-radius: 20px 20px 0 0;
-      padding: 24px 20px;
-      width: 100%;
-      max-width: 500px;
+      border-radius: 20px 20px 0 0; padding: 24px 20px; width: 100%; max-width: 500px;
       animation: slideUp 0.3s ease-out;
     }
-
-    @keyframes slideUp {
-      from {
-        transform: translateY(100%);
-      }
-
-      to {
-        transform: translateY(0);
-      }
-    }
-
-    .modal h3 {
-      margin-bottom: 16px;
-      font-size: 20px;
-    }
-
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal h3 { margin-bottom: 16px; font-size: 20px; }
     .modal input {
-      width: 100%;
-      padding: 12px;
-      margin-bottom: 12px;
-      border-radius: 12px;
+      width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 12px;
       border: 1px solid var(--tg-theme-hint-color, #ddd);
       background: var(--tg-theme-secondary-bg-color, #f5f5f5);
-      color: var(--tg-theme-text-color, #000);
-      font-size: 15px;
+      color: var(--tg-theme-text-color, #000); font-size: 15px;
     }
-
-    .modal input:focus {
-      outline: none;
-      border-color: #667eea;
-    }
-
-    .modal-buttons {
-      display: flex;
-      gap: 10px;
-      margin-top: 8px;
-    }
-
+    .modal input:focus { outline: none; border-color: #667eea; }
+    .modal-buttons { display: flex; gap: 10px; margin-top: 8px; }
     .modal-buttons button {
-      flex: 1;
-      padding: 12px;
-      border-radius: 12px;
-      border: none;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
+      flex: 1; padding: 12px; border-radius: 12px; border: none;
+      font-size: 15px; font-weight: 600; cursor: pointer;
     }
-
-    .btn-cancel {
-      background: var(--tg-theme-secondary-bg-color, #f0f0f0);
-      color: var(--tg-theme-text-color, #000);
-    }
-
-    .btn-submit {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-    }
-
+    .btn-cancel { background: var(--tg-theme-secondary-bg-color, #f0f0f0); color: var(--tg-theme-text-color, #000); }
+    .btn-submit { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
     .not-found-banner {
       background: var(--tg-theme-secondary-bg-color, #fff);
-      border-radius: 16px;
-      padding: 20px;
-      margin-top: 16px;
-      display: none;
+      border-radius: 16px; padding: 20px; margin-top: 16px; display: none;
       box-shadow: 0 2px 12px rgba(102, 126, 234, 0.15);
       border: 1px solid rgba(102, 126, 234, 0.2);
-      text-align: center;
-      animation: slideIn 0.3s ease-out;
+      text-align: center; animation: slideIn 0.3s ease-out;
     }
-
-    .not-found-banner .banner-icon {
-      font-size: 48px;
-      margin-bottom: 12px;
-    }
-
-    .not-found-banner p {
-      margin-bottom: 16px;
-      font-size: 15px;
-      color: var(--tg-theme-text-color, #000);
-    }
-
+    .not-found-banner.active { display: block; }
+    .not-found-banner .banner-icon { font-size: 48px; margin-bottom: 12px; }
+    .not-found-banner p { margin-bottom: 16px; font-size: 15px; }
     .not-found-banner .invite-btn {
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      padding: 12px 24px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+      color: white; border: none; padding: 12px 24px;
+      border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer;
       transition: transform 0.2s;
     }
-
-    .not-found-banner .invite-btn:hover {
-      transform: scale(1.05);
-    }
-
-    .not-found-banner.active {
-      display: block;
-    }
-
-    .not-found-banner p {
-      margin-bottom: 12px;
-      font-size: 14px;
-    }
-
-    .invite-btn {
-      background: #667eea;
-      color: white;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
+    .not-found-banner .invite-btn:hover { transform: scale(1.05); }
     /* Форма добавления желания */
     .add-form {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--tg-theme-bg-color, #fff);
-      padding: 20px;
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
-      border-radius: 20px 20px 0 0;
-      transform: translateY(100%);
-      transition: transform 0.3s ease-out;
-      z-index: 100;
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--tg-theme-bg-color, #fff); padding: 20px;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.1); border-radius: 20px 20px 0 0;
+      transform: translateY(100%); transition: transform 0.3s ease-out; z-index: 100;
     }
-
-    .add-form.active {
-      transform: translateY(0);
-    }
-
-    .add-form input,
-    .add-form select {
-      width: 100%;
-      padding: 12px;
-      margin-bottom: 12px;
-      border-radius: 12px;
+    .add-form.active { transform: translateY(0); }
+    .add-form input, .add-form select {
+      width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 12px;
       border: 1px solid var(--tg-theme-hint-color, #ddd);
       background: var(--tg-theme-secondary-bg-color, #f5f5f5);
-      color: var(--tg-theme-text-color, #000);
-      font-size: 15px;
+      color: var(--tg-theme-text-color, #000); font-size: 15px;
     }
-
-    .add-form input:focus,
-    .add-form select:focus {
-      outline: none;
-      border-color: #667eea;
-    }
-
-    .form-buttons {
-      display: flex;
-      gap: 10px;
-    }
-
+    .add-form input:focus, .add-form select:focus { outline: none; border-color: #667eea; }
+    .form-buttons { display: flex; gap: 10px; }
     .form-buttons button {
-      flex: 1;
-      padding: 12px;
+      flex: 1; padding: 12px; border-radius: 12px; border: none;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    /* Обучение */
+    .tutorial-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.75); z-index: 999;
+    }
+    .tutorial-overlay.active { display: block; }
+    .tutorial-card {
+      position: fixed; bottom: 100px; left: 20px; right: 20px;
+      background: var(--tg-theme-bg-color, #fff);
+      border-radius: 20px; padding: 24px; z-index: 1000;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      animation: slideUp 0.3s ease-out;
+      max-width: 500px; margin: 0 auto;
+    }
+    .tutorial-icon { font-size: 56px; text-align: center; margin-bottom: 16px; }
+    .tutorial-title {
+      font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .tutorial-text { font-size: 15px; text-align: center; margin-bottom: 20px; line-height: 1.5; }
+    .tutorial-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 20px; }
+    .tutorial-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--tg-theme-hint-color, #ccc); transition: all 0.3s;
+    }
+    .tutorial-dot.active { background: #667eea; width: 24px; border-radius: 4px; }
+    .tutorial-buttons { display: flex; gap: 10px; }
+    .tutorial-buttons button {
+      flex: 1; padding: 12px; border-radius: 12px; border: none;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .tutorial-skip { background: var(--tg-theme-secondary-bg-color, #f0f0f0); color: var(--tg-theme-text-color, #000); }
+    .tutorial-next { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    /* Подсветка элемента */
+    .tutorial-highlight {
+      position: relative; z-index: 1001;
+      box-shadow: 0 0 0 4px #667eea, 0 0 20px rgba(102, 126, 234, 0.5);
       border-radius: 12px;
-      border: none;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 4px #667eea, 0 0 20px rgba(102, 126, 234, 0.5); }
+      50% { box-shadow: 0 0 0 6px #667eea, 0 0 30px rgba(102, 126, 234, 0.7); }
     }
   </style>
 </head>
-
 <body>
   <div class="header">
     <h1>🎁 Вишлист</h1>
@@ -592,7 +246,7 @@
 
   <!-- Секция: Мой вишлист -->
   <div class="section active" id="section-wishes">
-    <button class="share-btn" id="share-btn">📤 Поделиться моим вишлистом</button>
+    <button class="share-btn" id="share-btn">📤 Поделиться</button>
     <div class="counter" id="wish-counter" style="margin-top:16px;"></div>
     <div class="empty-state active" id="wishes-empty">
       <div class="empty-icon">🎁</div>
@@ -621,11 +275,11 @@
     <div class="modal">
       <h3>Добавить друга</h3>
       <input type="text" id="friend-username" placeholder="@username друга">
-      <input type="text" id="friend-nickname" placeholder="Как его называть? (например, Маша)">
+      <input type="text" id="friend-nickname" placeholder="Как его называть?">
       <div class="not-found-banner" id="not-found-banner">
         <div class="banner-icon">🔍</div>
-        <p>Пользователь <strong id="searched-username"></strong> ещё не пользуется вишлистом</p>
-        <button class="invite-btn" id="invite-btn">📨 Отправить приглашение</button>
+        <p>Пользователь <strong id="searched-username"></strong> ещё не с нами</p>
+        <button class="invite-btn" id="invite-btn">📨 Скопировать @бота</button>
       </div>
       <div class="modal-buttons">
         <button class="btn-cancel" id="friend-cancel">Отмена</button>
@@ -652,10 +306,27 @@
     </div>
   </div>
 
+  <!-- Обучение -->
+  <div class="tutorial-overlay" id="tutorial-overlay">
+    <div class="tutorial-card" id="tutorial-card">
+      <div class="tutorial-icon" id="tutorial-icon">🎁</div>
+      <div class="tutorial-title" id="tutorial-title">Добро пожаловать!</div>
+      <div class="tutorial-text" id="tutorial-text">Текст обучения</div>
+      <div class="tutorial-dots" id="tutorial-dots"></div>
+      <div class="tutorial-buttons">
+        <button class="tutorial-skip" id="tutorial-skip">Пропустить</button>
+        <button class="tutorial-next" id="tutorial-next">Далее</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
+
+    // ⚠️ ЗАМЕНИ НА СВОЙ USERNAME БОТА (без @)
+    const BOT_USERNAME = 'wishlistess_bot';
 
     const myUserId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 12345;
     const myUsername = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.username : null;
@@ -666,20 +337,155 @@
       games: '🎮', books: '📚', other: '✨'
     };
 
-    // Регистрация пользователя при первом входе
+    // Регистрация пользователя
     fetch(API_URL + '/api/users/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_id: myUserId, username: myUsername })
     });
 
-    // Вкладки
+    // === ОБУЧЕНИЕ ===
+    const TUTORIAL_STEPS = [
+      {
+        icon: '👋',
+        title: 'Привет!',
+        text: 'Это Вишлист — храни свои желания здесь, а друзья смогут анонимно бронировать подарки для тебя.'
+      },
+      {
+        icon: '📝',
+        title: 'Мой вишлист',
+        text: 'Здесь твои желания. Добавляй всё, что хочешь получить — от парфюма до техники.',
+        target: 'tab-wishes'
+      },
+      {
+        icon: '➕',
+        title: 'Добавить желание',
+        text: 'Нажми синюю кнопку "Добавить желание" внизу экрана. Укажи название и, если хочешь, ссылку.',
+        target: 'main-button-hint'
+      },
+      {
+        icon: '👥',
+        title: 'Друзья',
+        text: 'Переключись на эту вкладку, чтобы увидеть список друзей и смотреть их вишлисты.',
+        target: 'tab-friends'
+      },
+      {
+        icon: '📨',
+        title: 'Добавить друга',
+        text: 'Нажми "+ Добавить" и введи @username друга. Если его ещё нет — скопируй @бота и отправь ему.',
+        target: 'add-friend-btn'
+      },
+      {
+        icon: '🎁',
+        title: 'Бронирование',
+        text: 'Открой вишлист друга и нажми "Забронировать" на понравившемся подарке. Владелец не узнает, кто это сделал — полная анонимность.'
+      },
+      {
+        icon: '🎉',
+        title: 'Всё готово!',
+        text: 'Теперь ты знаешь всё. Начни добавлять свои желания!'
+      }
+    ];
+
+    let currentStep = 0;
+    let highlightedElement = null;
+
+    function startTutorial() {
+      currentStep = 0;
+      document.getElementById('tutorial-overlay').classList.add('active');
+      renderTutorialStep();
+    }
+
+    function renderTutorialStep() {
+      const step = TUTORIAL_STEPS[currentStep];
+      document.getElementById('tutorial-icon').textContent = step.icon;
+      document.getElementById('tutorial-title').textContent = step.title;
+      document.getElementById('tutorial-text').textContent = step.text;
+
+      // Точки прогресса
+      const dotsContainer = document.getElementById('tutorial-dots');
+      dotsContainer.innerHTML = TUTORIAL_STEPS.map(function(_, i) {
+        return '<div class="tutorial-dot' + (i === currentStep ? ' active' : '') + '"></div>';
+      }).join('');
+
+      // Кнопка "Далее" / "Начать"
+      const nextBtn = document.getElementById('tutorial-next');
+      if (currentStep === TUTORIAL_STEPS.length - 1) {
+        nextBtn.textContent = 'Начать 🚀';
+      } else {
+        nextBtn.textContent = 'Далее';
+      }
+
+      // Подсветка элемента
+      clearHighlight();
+      if (step.target) {
+        if (step.target === 'main-button-hint') {
+          // Показываем подсказку к нативной кнопке
+          showMainButtonHint();
+        } else {
+          const el = document.getElementById(step.target);
+          if (el) {
+            el.classList.add('tutorial-highlight');
+            highlightedElement = el;
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      } else {
+        hideMainButtonHint();
+      }
+    }
+
+    function clearHighlight() {
+      if (highlightedElement) {
+        highlightedElement.classList.remove('tutorial-highlight');
+        highlightedElement = null;
+      }
+      hideMainButtonHint();
+    }
+
+    function showMainButtonHint() {
+      // Создаём временную подсказку к нативной кнопке
+      let hint = document.getElementById('main-btn-hint');
+      if (!hint) {
+        hint = document.createElement('div');
+        hint.id = 'main-btn-hint';
+        hint.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#667eea;color:white;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:1002;animation:slideUp 0.3s ease-out;white-space:nowrap;';
+        hint.textContent = '👇 Нажми эту кнопку';
+        document.body.appendChild(hint);
+      }
+    }
+
+    function hideMainButtonHint() {
+      const hint = document.getElementById('main-btn-hint');
+      if (hint) hint.remove();
+    }
+
+    function nextTutorialStep() {
+      currentStep++;
+      if (currentStep >= TUTORIAL_STEPS.length) {
+        finishTutorial();
+      } else {
+        renderTutorialStep();
+      }
+    }
+
+    function finishTutorial() {
+      clearHighlight();
+      document.getElementById('tutorial-overlay').classList.remove('active');
+      localStorage.setItem('tutorial_seen', 'true');
+      tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    document.getElementById('tutorial-next').addEventListener('click', nextTutorialStep);
+    document.getElementById('tutorial-skip').addEventListener('click', finishTutorial);
+
+    // === ВКЛАДКИ ===
     const tabWishes = document.getElementById('tab-wishes');
     const tabFriends = document.getElementById('tab-friends');
     const sectionWishes = document.getElementById('section-wishes');
     const sectionFriends = document.getElementById('section-friends');
 
-    tabWishes.addEventListener('click', function () {
+    tabWishes.addEventListener('click', function() {
       tabWishes.classList.add('active');
       tabFriends.classList.remove('active');
       sectionWishes.classList.add('active');
@@ -687,7 +493,7 @@
       loadMyWishes();
     });
 
-    tabFriends.addEventListener('click', function () {
+    tabFriends.addEventListener('click', function() {
       tabFriends.classList.add('active');
       tabWishes.classList.remove('active');
       sectionFriends.classList.add('active');
@@ -695,7 +501,7 @@
       loadFriends();
     });
 
-    // Загрузка моего вишлиста
+    // === МОЙ ВИШЛИСТ ===
     async function loadMyWishes() {
       const res = await fetch(API_URL + '/api/wishes?user_id=' + myUserId);
       const wishes = await res.json();
@@ -712,7 +518,7 @@
       }
 
       empty.classList.remove('active');
-      list.innerHTML = wishes.map(function (w) {
+      list.innerHTML = wishes.map(function(w) {
         var cardClass = 'wish-card';
         if (w.completed) cardClass += ' completed';
         if (w.reserved) cardClass += ' reserved';
@@ -728,15 +534,15 @@
         return '<div class="' + cardClass + '">' +
           '<div class="category-icon">' + (categoryIcons[w.category] || '✨') + '</div>' +
           '<div class="wish-content">' +
-          '<div class="wish-title">' + escapeHtml(w.title) + '</div>' +
-          (w.link ? '<a href="' + w.link + '" target="_blank" class="wish-link">🔗 Ссылка</a>' : '') +
+            '<div class="wish-title">' + escapeHtml(w.title) + '</div>' +
+            (w.link ? '<a href="' + w.link + '" target="_blank" class="wish-link">🔗 Ссылка</a>' : '') +
           '</div>' +
           actionsHtml +
-          '</div>';
+        '</div>';
       }).join('');
     }
 
-    // Загрузка друзей
+    // === ДРУЗЬЯ ===
     async function loadFriends() {
       const res = await fetch(API_URL + '/api/friends?user_id=' + myUserId);
       const friends = await res.json();
@@ -750,21 +556,20 @@
       }
 
       empty.classList.remove('active');
-      list.innerHTML = friends.map(function (f) {
+      list.innerHTML = friends.map(function(f) {
         var initial = f.nickname.charAt(0).toUpperCase();
         var wishText = f.wishes_count + ' ' + getWishWord(f.wishes_count);
         return '<div class="friend-card" onclick="viewFriendWishes(' + f.friend_id + ', \'' + escapeHtml(f.nickname) + '\')">' +
           '<div class="friend-avatar">' + initial + '</div>' +
           '<div class="friend-info">' +
-          '<div class="friend-name">' + escapeHtml(f.nickname) + '</div>' +
-          '<div class="friend-wishes">' + wishText + '</div>' +
+            '<div class="friend-name">' + escapeHtml(f.nickname) + '</div>' +
+            '<div class="friend-wishes">' + wishText + '</div>' +
           '</div>' +
           '<button class="friend-delete" onclick="event.stopPropagation(); deleteFriend(' + f.friend_id + ')">×</button>' +
-          '</div>';
+        '</div>';
       }).join('');
     }
 
-    // Просмотр вишлиста друга (открывается в той же вкладке)
     async function viewFriendWishes(friendId, friendName) {
       const res = await fetch(API_URL + '/api/wishes?user_id=' + friendId);
       const wishes = await res.json();
@@ -772,10 +577,8 @@
       const empty = document.getElementById('wishes-empty');
       const counter = document.getElementById('wish-counter');
 
-      // Переключаемся на вкладку вишлиста
       tabWishes.click();
       document.querySelector('.header h1').textContent = '🎁 ' + friendName;
-
       counter.textContent = wishes.length + ' ' + getWishWord(wishes.length);
 
       if (wishes.length === 0) {
@@ -785,7 +588,7 @@
       }
 
       empty.classList.remove('active');
-      list.innerHTML = wishes.map(function (w) {
+      list.innerHTML = wishes.map(function(w) {
         var cardClass = 'wish-card';
         if (w.completed) cardClass += ' completed';
         if (w.reserved) cardClass += ' reserved';
@@ -800,11 +603,11 @@
         return '<div class="' + cardClass + '">' +
           '<div class="category-icon">' + (categoryIcons[w.category] || '✨') + '</div>' +
           '<div class="wish-content">' +
-          '<div class="wish-title">' + escapeHtml(w.title) + '</div>' +
-          (w.link ? '<a href="' + w.link + '" target="_blank" class="wish-link">🔗 Ссылка</a>' : '') +
+            '<div class="wish-title">' + escapeHtml(w.title) + '</div>' +
+            (w.link ? '<a href="' + w.link + '" target="_blank" class="wish-link">🔗 Ссылка</a>' : '') +
           '</div>' +
           actionsHtml +
-          '</div>';
+        '</div>';
       }).join('');
     }
 
@@ -819,7 +622,7 @@
       return 'желаний';
     }
 
-    // Действия с желаниями
+    // === ДЕЙСТВИЯ ===
     async function deleteWish(id) {
       await fetch(API_URL + '/api/wishes/' + id, { method: 'DELETE' });
       loadMyWishes();
@@ -836,21 +639,20 @@
       tg.showPopup({
         message: 'Забронировать этот подарок? Владелец не узнает, кто это сделал.',
         buttons: [{ id: 'yes', type: 'default', text: 'Забронировать' }, { type: 'cancel' }]
-      }, function (btnId) {
+      }, function(btnId) {
         if (btnId === 'yes') {
           fetch(API_URL + '/api/wishes/' + id + '/reserve', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ user_id: myUserId })
-          }).then(function (res) {
+          }).then(function(res) {
             if (res.ok) {
               tg.HapticFeedback.notificationOccurred('success');
               tg.showPopup({ message: 'Подарок забронирован! 🎁', buttons: [{ type: 'ok' }] });
-              // Перезагружаем текущий вид
               var activeTab = document.querySelector('.tab.active').id;
               if (activeTab === 'tab-wishes') loadMyWishes();
             } else {
-              res.json().then(function (data) {
+              res.json().then(function(data) {
                 tg.showPopup({ message: data.error || 'Ошибка', buttons: [{ type: 'ok' }] });
               });
             }
@@ -861,15 +663,15 @@
 
     async function unreserveWish(id) {
       tg.showPopup({
-        message: 'Снять бронь с этого подарка?',
-        buttons: [{ id: 'yes', type: 'destructive', text: 'Снять бронь' }, { type: 'cancel' }]
-      }, function (btnId) {
+        message: 'Снять бронь?',
+        buttons: [{ id: 'yes', type: 'destructive', text: 'Снять' }, { type: 'cancel' }]
+      }, function(btnId) {
         if (btnId === 'yes') {
           fetch(API_URL + '/api/wishes/' + id + '/unreserve', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ user_id: myUserId })
-          }).then(function () {
+          }).then(function() {
             loadMyWishes();
             tg.HapticFeedback.notificationOccurred('success');
           });
@@ -877,19 +679,31 @@
       });
     }
 
-    // Поделиться
-    document.getElementById('share-btn').addEventListener('click', function () {
+    async function deleteFriend(friendId) {
+      tg.showPopup({
+        message: 'Удалить друга?',
+        buttons: [{ id: 'yes', type: 'destructive', text: 'Удалить' }, { type: 'cancel' }]
+      }, function(btnId) {
+        if (btnId === 'yes') {
+          fetch(API_URL + '/api/friends/' + friendId + '?user_id=' + myUserId, { method: 'DELETE' })
+            .then(function() { loadFriends(); tg.HapticFeedback.impactOccurred('light'); });
+        }
+      });
+    }
+
+    // === ПОДЕЛИТЬСЯ ===
+    document.getElementById('share-btn').addEventListener('click', function() {
       var shareUrl = window.location.origin + '?view=' + myUserId;
       if (navigator.share) {
         navigator.share({ title: 'Мой вишлист', text: 'Посмотри мои желания!', url: shareUrl });
       } else {
-        navigator.clipboard.writeText(shareUrl).then(function () {
-          tg.showPopup({ message: 'Ссылка скопирована! Отправь её другу.', buttons: [{ type: 'ok' }] });
+        navigator.clipboard.writeText(shareUrl).then(function() {
+          tg.showPopup({ message: 'Ссылка скопирована!', buttons: [{ type: 'ok' }] });
         });
       }
     });
 
-    // Модальное окно добавления друга
+    // === ДОБАВИТЬ ДРУГА ===
     var friendModal = document.getElementById('friend-modal');
     var addFriendBtn = document.getElementById('add-friend-btn');
     var friendCancel = document.getElementById('friend-cancel');
@@ -897,82 +711,72 @@
     var notFoundBanner = document.getElementById('not-found-banner');
     var inviteBtn = document.getElementById('invite-btn');
     var foundUserId = null;
+    var searchTimeout = null;
 
-    addFriendBtn.addEventListener('click', function () {
+    addFriendBtn.addEventListener('click', function() {
       friendModal.classList.add('active');
       notFoundBanner.classList.remove('active');
       foundUserId = null;
       document.getElementById('friend-username').focus();
     });
 
-    friendCancel.addEventListener('click', function () {
+    friendCancel.addEventListener('click', function() {
       friendModal.classList.remove('active');
       clearFriendForm();
     });
 
-    // Поиск пользователя при вводе username
-    document.getElementById('friend-username').addEventListener('input', function () {
-      var username = this.value.trim();
+    document.getElementById('friend-username').addEventListener('input', function() {
+      var username = this.value.trim().replace('@', '');
+      clearTimeout(searchTimeout);
       if (username.length < 2) {
         notFoundBanner.classList.remove('active');
         foundUserId = null;
         return;
       }
-
-      fetch(API_URL + '/api/users/search?username=' + encodeURIComponent(username))
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
-          if (data.found) {
-            foundUserId = data.user.user_id;
-            notFoundBanner.classList.remove('active');
-          } else {
-            foundUserId = null;
-            notFoundBanner.classList.add('active');
-          }
-        });
+      searchTimeout = setTimeout(function() {
+        fetch(API_URL + '/api/users/search?username=' + encodeURIComponent(username))
+          .then(function(res) { return res.json(); })
+          .then(function(data) {
+            if (data.found) {
+              foundUserId = data.user.user_id;
+              notFoundBanner.classList.remove('active');
+            } else {
+              foundUserId = null;
+              document.getElementById('searched-username').textContent = '@' + username;
+              notFoundBanner.classList.add('active');
+            }
+          });
+      }, 500);
     });
 
-    // Кнопка "Пригласить"
-    inviteBtn.addEventListener('click', function () {
-      var username = document.getElementById('friend-username').value.trim().replace('@', '');
-      var inviteUrl = window.location.origin + '?invite=' + myUserId;
-      var inviteText = 'Привет! Добавь меня в друзья в Вишлист: @' + username + ', вот ссылка: ' + inviteUrl;
-
-      navigator.clipboard.writeText(inviteText).then(function () {
-        tg.showPopup({ message: 'Текст приглашения скопирован! Отправь его другу.', buttons: [{ type: 'ok' }] });
+    // Кнопка "Скопировать @бота" — копирует username бота
+    inviteBtn.addEventListener('click', function() {
+      navigator.clipboard.writeText('@' + BOT_USERNAME).then(function() {
+        tg.showPopup({ message: '@' + BOT_USERNAME + ' скопирован! Отправь его другу.', buttons: [{ type: 'ok' }] });
       });
     });
 
-    friendSubmit.addEventListener('click', function () {
+    friendSubmit.addEventListener('click', function() {
       var username = document.getElementById('friend-username').value.trim().replace('@', '');
       var nickname = document.getElementById('friend-nickname').value.trim();
 
-      if (!username) {
-        tg.showPopup({ message: 'Введи @username!' });
-        return;
-      }
-      if (!nickname) {
-        tg.showPopup({ message: 'Введи nickname!' });
-        return;
-      }
-      if (!foundUserId) {
-        tg.showPopup({ message: 'Пользователь не найден. Используй кнопку "Пригласить".' });
-        return;
-      }
+      if (!username) { tg.showPopup({ message: 'Введи @username!' }); return; }
+      if (!nickname) { tg.showPopup({ message: 'Введи nickname!' }); return; }
+      if (!foundUserId) { tg.showPopup({ message: 'Пользователь не найден. Скопируй @бота и отправь другу.' }); return; }
 
       fetch(API_URL + '/api/friends', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: myUserId, friend_id: foundUserId, nickname: nickname })
-      }).then(function (res) {
+      }).then(function(res) {
         if (res.ok) {
           friendModal.classList.remove('active');
           clearFriendForm();
           loadFriends();
           tg.HapticFeedback.notificationOccurred('success');
-          tg.showPopup({ message: nickname + ' добавлен в друзья! 🎉', buttons: [{ type: 'ok' }] });
+          tg.showPopup({ message: nickname + ' добавлен! 🎉', buttons: [{ type: 'ok' }] });
         } else {
-          res.json().then(function (data) {
+          res.json().then(function(data) {
             tg.showPopup({ message: data.error || 'Ошибка', buttons: [{ type: 'ok' }] });
           });
         }
@@ -986,31 +790,28 @@
       foundUserId = null;
     }
 
-    // Форма добавления желания
+    // === ДОБАВИТЬ ЖЕЛАНИЕ ===
     var addForm = document.getElementById('add-form');
     var cancelBtn = document.getElementById('cancel-btn');
     var submitBtn = document.getElementById('submit-btn');
 
-    cancelBtn.addEventListener('click', function () {
+    cancelBtn.addEventListener('click', function() {
       addForm.classList.remove('active');
       clearWishForm();
     });
 
-    submitBtn.addEventListener('click', function () {
+    submitBtn.addEventListener('click', function() {
       var title = document.getElementById('new-title').value;
       var link = document.getElementById('new-link').value;
       var category = document.getElementById('new-category').value;
 
-      if (!title) {
-        tg.showPopup({ message: 'Введи название!' });
-        return;
-      }
+      if (!title) { tg.showPopup({ message: 'Введи название!' }); return; }
 
       fetch(API_URL + '/api/wishes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: myUserId, title: title, link: link, category: category })
-      }).then(function () {
+      }).then(function() {
         addForm.classList.remove('active');
         clearWishForm();
         loadMyWishes();
@@ -1024,19 +825,23 @@
       document.getElementById('new-category').value = 'other';
     }
 
-    // Нативная кнопка Telegram
+    // === НАТИВНАЯ КНОПКА ===
     if (tg.initDataUnsafe.user) {
       tg.MainButton.setText("Добавить желание");
       tg.MainButton.show();
-      tg.MainButton.onClick(function () {
+      tg.MainButton.onClick(function() {
         addForm.classList.add('active');
         document.getElementById('new-title').focus();
       });
     }
 
-    // Инициализация
+    // === ЗАПУСК ===
     loadMyWishes();
+
+    // Показываем обучение только при первом входе
+    if (!localStorage.getItem('tutorial_seen')) {
+      setTimeout(startTutorial, 500);
+    }
   </script>
 </body>
-
 </html>
