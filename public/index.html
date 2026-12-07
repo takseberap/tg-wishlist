@@ -38,13 +38,6 @@
     }
     .section { display: none; }
     .section.active { display: block; }
-    .share-btn {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white; border: none; padding: 10px 20px; border-radius: 24px;
-      font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px;
-      transition: transform 0.2s;
-    }
-    .share-btn:hover { transform: scale(1.05); }
     .section-title {
       font-size: 18px; font-weight: 700; margin: 20px 0 12px;
       display: flex; justify-content: space-between; align-items: center;
@@ -190,24 +183,25 @@
     .tutorial-overlay {
       display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(0,0,0,0.75); z-index: 999;
+      align-items: center; justify-content: center;
     }
-    .tutorial-overlay.active { display: block; }
+    .tutorial-overlay.active { display: flex; }
     .tutorial-card {
-      position: fixed; bottom: 100px; left: 20px; right: 20px;
       background: var(--tg-theme-bg-color, #fff);
-      border-radius: 20px; padding: 24px; z-index: 1000;
+      border-radius: 20px; padding: 32px 24px; z-index: 1000;
       box-shadow: 0 8px 32px rgba(0,0,0,0.3);
       animation: slideUp 0.3s ease-out;
-      max-width: 500px; margin: 0 auto;
+      max-width: 400px; width: 90%;
+      text-align: center;
     }
-    .tutorial-icon { font-size: 56px; text-align: center; margin-bottom: 16px; }
+    .tutorial-icon { font-size: 64px; margin-bottom: 20px; }
     .tutorial-title {
-      font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 12px;
+      font-size: 22px; font-weight: 700; margin-bottom: 16px;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
     }
-    .tutorial-text { font-size: 15px; text-align: center; margin-bottom: 20px; line-height: 1.5; }
-    .tutorial-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 20px; }
+    .tutorial-text { font-size: 16px; margin-bottom: 24px; line-height: 1.6; }
+    .tutorial-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 24px; }
     .tutorial-dot {
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--tg-theme-hint-color, #ccc); transition: all 0.3s;
@@ -215,22 +209,11 @@
     .tutorial-dot.active { background: #667eea; width: 24px; border-radius: 4px; }
     .tutorial-buttons { display: flex; gap: 10px; }
     .tutorial-buttons button {
-      flex: 1; padding: 12px; border-radius: 12px; border: none;
+      flex: 1; padding: 14px; border-radius: 12px; border: none;
       font-size: 15px; font-weight: 600; cursor: pointer;
     }
-    .tutorial-skip { background: var(--tg-theme-secondary-bg-color, #f0f0f0); color: var(--tg-theme-text-color, #000); }
+    .tutorial-back { background: var(--tg-theme-secondary-bg-color, #f0f0f0); color: var(--tg-theme-text-color, #000); }
     .tutorial-next { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
-    /* Подсветка элемента */
-    .tutorial-highlight {
-      position: relative; z-index: 1001;
-      box-shadow: 0 0 0 4px #667eea, 0 0 20px rgba(102, 126, 234, 0.5);
-      border-radius: 12px;
-      animation: pulse 1.5s ease-in-out infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 4px #667eea, 0 0 20px rgba(102, 126, 234, 0.5); }
-      50% { box-shadow: 0 0 0 6px #667eea, 0 0 30px rgba(102, 126, 234, 0.7); }
-    }
   </style>
 </head>
 <body>
@@ -246,7 +229,6 @@
 
   <!-- Секция: Мой вишлист -->
   <div class="section active" id="section-wishes">
-    <button class="share-btn" id="share-btn">📤 Поделиться</button>
     <div class="counter" id="wish-counter" style="margin-top:16px;"></div>
     <div class="empty-state active" id="wishes-empty">
       <div class="empty-icon">🎁</div>
@@ -308,13 +290,13 @@
 
   <!-- Обучение -->
   <div class="tutorial-overlay" id="tutorial-overlay">
-    <div class="tutorial-card" id="tutorial-card">
+    <div class="tutorial-card">
       <div class="tutorial-icon" id="tutorial-icon">🎁</div>
       <div class="tutorial-title" id="tutorial-title">Добро пожаловать!</div>
       <div class="tutorial-text" id="tutorial-text">Текст обучения</div>
       <div class="tutorial-dots" id="tutorial-dots"></div>
       <div class="tutorial-buttons">
-        <button class="tutorial-skip" id="tutorial-skip">Пропустить</button>
+        <button class="tutorial-back" id="tutorial-back">Назад</button>
         <button class="tutorial-next" id="tutorial-next">Далее</button>
       </div>
     </div>
@@ -325,7 +307,6 @@
     tg.ready();
     tg.expand();
 
-    // ⚠️ ЗАМЕНИ НА СВОЙ USERNAME БОТА (без @)
     const BOT_USERNAME = 'wishlistess_bot';
 
     const myUserId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : 12345;
@@ -346,49 +327,16 @@
 
     // === ОБУЧЕНИЕ ===
     const TUTORIAL_STEPS = [
-      {
-        icon: '👋',
-        title: 'Привет!',
-        text: 'Это Вишлист — храни свои желания здесь, а друзья смогут анонимно бронировать подарки для тебя.'
-      },
-      {
-        icon: '📝',
-        title: 'Мой вишлист',
-        text: 'Здесь твои желания. Добавляй всё, что хочешь получить — от парфюма до техники.',
-        target: 'tab-wishes'
-      },
-      {
-        icon: '➕',
-        title: 'Добавить желание',
-        text: 'Нажми синюю кнопку "Добавить желание" внизу экрана. Укажи название и, если хочешь, ссылку.',
-        target: 'main-button-hint'
-      },
-      {
-        icon: '👥',
-        title: 'Друзья',
-        text: 'Переключись на эту вкладку, чтобы увидеть список друзей и смотреть их вишлисты.',
-        target: 'tab-friends'
-      },
-      {
-        icon: '📨',
-        title: 'Добавить друга',
-        text: 'Нажми "+ Добавить" и введи @username друга. Если его ещё нет — скопируй @бота и отправь ему.',
-        target: 'add-friend-btn'
-      },
-      {
-        icon: '🎁',
-        title: 'Бронирование',
-        text: 'Открой вишлист друга и нажми "Забронировать" на понравившемся подарке. Владелец не узнает, кто это сделал — полная анонимность.'
-      },
-      {
-        icon: '🎉',
-        title: 'Всё готово!',
-        text: 'Теперь ты знаешь всё. Начни добавлять свои желания!'
-      }
+      { icon: '👋', title: 'Привет!', text: 'Это Вишлист — храни свои желания здесь, а друзья смогут анонимно бронировать подарки для тебя.' },
+      { icon: '📝', title: 'Мой вишлист', text: 'Здесь твои желания. Добавляй всё, что хочешь получить — от парфюма до техники.' },
+      { icon: '➕', title: 'Добавить желание', text: 'Нажми синюю кнопку "Добавить желание" внизу экрана. Укажи название и, если хочешь, ссылку.' },
+      { icon: '👥', title: 'Друзья', text: 'Переключись на вкладку "Друзья", чтобы увидеть список друзей и смотреть их вишлисты.' },
+      { icon: '📨', title: 'Добавить друга', text: 'Нажми "+ Добавить" и введи @username друга. Если его ещё нет — скопируй @бота и отправь ему.' },
+      { icon: '🎁', title: 'Бронирование', text: 'Открой вишлист друга и нажми "Забронировать" на понравившемся подарке. Владелец не узнает, кто это сделал.' },
+      { icon: '🎉', title: 'Всё готово!', text: 'Теперь ты знаешь всё. Начни добавлять свои желания!' }
     ];
 
     let currentStep = 0;
-    let highlightedElement = null;
 
     function startTutorial() {
       currentStep = 0;
@@ -402,62 +350,16 @@
       document.getElementById('tutorial-title').textContent = step.title;
       document.getElementById('tutorial-text').textContent = step.text;
 
-      // Точки прогресса
       const dotsContainer = document.getElementById('tutorial-dots');
       dotsContainer.innerHTML = TUTORIAL_STEPS.map(function(_, i) {
         return '<div class="tutorial-dot' + (i === currentStep ? ' active' : '') + '"></div>';
       }).join('');
 
-      // Кнопка "Далее" / "Начать"
+      const backBtn = document.getElementById('tutorial-back');
       const nextBtn = document.getElementById('tutorial-next');
-      if (currentStep === TUTORIAL_STEPS.length - 1) {
-        nextBtn.textContent = 'Начать 🚀';
-      } else {
-        nextBtn.textContent = 'Далее';
-      }
-
-      // Подсветка элемента
-      clearHighlight();
-      if (step.target) {
-        if (step.target === 'main-button-hint') {
-          // Показываем подсказку к нативной кнопке
-          showMainButtonHint();
-        } else {
-          const el = document.getElementById(step.target);
-          if (el) {
-            el.classList.add('tutorial-highlight');
-            highlightedElement = el;
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }
-      } else {
-        hideMainButtonHint();
-      }
-    }
-
-    function clearHighlight() {
-      if (highlightedElement) {
-        highlightedElement.classList.remove('tutorial-highlight');
-        highlightedElement = null;
-      }
-      hideMainButtonHint();
-    }
-
-    function showMainButtonHint() {
-      // Создаём временную подсказку к нативной кнопке
-      let hint = document.getElementById('main-btn-hint');
-      if (!hint) {
-        hint = document.createElement('div');
-        hint.id = 'main-btn-hint';
-        hint.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#667eea;color:white;padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:1002;animation:slideUp 0.3s ease-out;white-space:nowrap;';
-        hint.textContent = '👇 Нажми эту кнопку';
-        document.body.appendChild(hint);
-      }
-    }
-
-    function hideMainButtonHint() {
-      const hint = document.getElementById('main-btn-hint');
-      if (hint) hint.remove();
+      
+      backBtn.style.display = currentStep === 0 ? 'none' : 'block';
+      nextBtn.textContent = currentStep === TUTORIAL_STEPS.length - 1 ? 'Начать 🚀' : 'Далее';
     }
 
     function nextTutorialStep() {
@@ -469,15 +371,21 @@
       }
     }
 
+    function prevTutorialStep() {
+      if (currentStep > 0) {
+        currentStep--;
+        renderTutorialStep();
+      }
+    }
+
     function finishTutorial() {
-      clearHighlight();
       document.getElementById('tutorial-overlay').classList.remove('active');
       localStorage.setItem('tutorial_seen', 'true');
       tg.HapticFeedback.notificationOccurred('success');
     }
 
     document.getElementById('tutorial-next').addEventListener('click', nextTutorialStep);
-    document.getElementById('tutorial-skip').addEventListener('click', finishTutorial);
+    document.getElementById('tutorial-back').addEventListener('click', prevTutorialStep);
 
     // === ВКЛАДКИ ===
     const tabWishes = document.getElementById('tab-wishes');
@@ -691,18 +599,6 @@
       });
     }
 
-    // === ПОДЕЛИТЬСЯ ===
-    document.getElementById('share-btn').addEventListener('click', function() {
-      var shareUrl = window.location.origin + '?view=' + myUserId;
-      if (navigator.share) {
-        navigator.share({ title: 'Мой вишлист', text: 'Посмотри мои желания!', url: shareUrl });
-      } else {
-        navigator.clipboard.writeText(shareUrl).then(function() {
-          tg.showPopup({ message: 'Ссылка скопирована!', buttons: [{ type: 'ok' }] });
-        });
-      }
-    });
-
     // === ДОБАВИТЬ ДРУГА ===
     var friendModal = document.getElementById('friend-modal');
     var addFriendBtn = document.getElementById('add-friend-btn');
@@ -749,7 +645,6 @@
       }, 500);
     });
 
-    // Кнопка "Скопировать @бота" — копирует username бота
     inviteBtn.addEventListener('click', function() {
       navigator.clipboard.writeText('@' + BOT_USERNAME).then(function() {
         tg.showPopup({ message: '@' + BOT_USERNAME + ' скопирован! Отправь его другу.', buttons: [{ type: 'ok' }] });
@@ -838,7 +733,6 @@
     // === ЗАПУСК ===
     loadMyWishes();
 
-    // Показываем обучение только при первом входе
     if (!localStorage.getItem('tutorial_seen')) {
       setTimeout(startTutorial, 500);
     }
